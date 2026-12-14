@@ -630,6 +630,56 @@ public class FeatureServiceTest {
 
 		}
 
+		@Test
+		void read_config_typedValue_isConverted() throws Exception {
+			String json = "{ \"id\": \"g:a:v\", \"configurations\": { \"pid\": { "
+					+ "\"port:Integer\": \"8080\" } } }";
+
+			Feature feature = fs.readFeature(new StringReader(json));
+
+			assertThat(feature).hasConfigurationThat("pid")
+					.hasValuesThat()
+					.containsOnly(new SimpleEntry<String,Object>("port",
+							Integer.valueOf(8080)));
+		}
+
+		@Test
+		void read_config_untypedVariablePlaceholder_isRetained()
+				throws Exception {
+			String json = "{ \"id\": \"g:a:v\", "
+					+ "\"variables\": { \"db.username\": \"scott\" }, "
+					+ "\"configurations\": { \"pid\": { "
+					+ "\"username\": \"${db.username}-user\" } } }";
+
+			Feature feature = fs.readFeature(new StringReader(json));
+
+			assertThat(feature).hasConfigurationThat("pid")
+					.hasValuesThat()
+					.containsOnly(new SimpleEntry<String,Object>("username",
+							"${db.username}-user"));
+		}
+
+		@Test
+		void read_config_typedVariablePlaceholder_isRetained()
+				throws Exception {
+			String json = "{ \"id\": \"g:a:v\", "
+					+ "\"variables\": { \"http.port\": 8080, \"http.enabled\": true }, "
+					+ "\"configurations\": { \"pid\": { "
+					+ "\"org.osgi.service.http.port:Integer\": \"${http.port}\", "
+					+ "\"enabled:Boolean\": \"${http.enabled}\" } } }";
+
+			Feature feature = fs.readFeature(new StringReader(json));
+
+			assertThat(feature).hasConfigurationThat("pid")
+					.hasValuesThat()
+					.containsOnly(
+							new SimpleEntry<String,Object>(
+									"org.osgi.service.http.port:Integer",
+									"${http.port}"),
+							new SimpleEntry<String,Object>("enabled:Boolean",
+									"${http.enabled}"));
+		}
+
 	}
 
 	@Nested
